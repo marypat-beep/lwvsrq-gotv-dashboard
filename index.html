@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LWVSRQ GOTV Dashboard — May 15 to November 3, 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&family=Merriweather:wght@300;400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<style>
+:root {
+  --light-purple:#820263; --dark-purple:#521c50; --gold:#eca400;
+  --tint:#f0e0eb; --bg:#f8f2f6; --text:#222;
+}
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:'Merriweather','Times New Roman',Georgia,serif; line-height:1.55; }
+
+/* Header + hero countdown */
+header { background:linear-gradient(135deg,#820263 0%,#9a1a75 100%); color:#fff; padding:28px 28px 22px; box-shadow:0 2px 14px rgba(82,28,80,.18); }
+header h1 { font-family:'Lato',sans-serif; font-weight:900; letter-spacing:-0.5px; margin:0 0 4px; font-size:30px; }
+header .subtitle { font-family:'Lato',sans-serif; font-weight:300; margin:2px 0 0; font-size:14.5px; opacity:.94; }
+
+.countdown-bar { background:#521c50; color:#fff; padding:22px 28px; display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:18px; border-bottom:4px solid var(--gold); }
+.cd-block { text-align:center; }
+.cd-block .lab { font-family:'Lato',sans-serif; font-weight:600; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:#e6c9dc; }
+.cd-block .num { font-family:'Lato',sans-serif; font-weight:900; font-size:38px; color:var(--gold); line-height:1.0; margin-top:4px; }
+.cd-block .desc { font-family:'Lato',sans-serif; font-weight:400; font-size:12.5px; color:#f4dfee; margin-top:2px; }
+.cd-block.urgent .num { color:#fff; }
+
+nav.tabs { display:flex; flex-wrap:wrap; background:#fff; border-bottom:3px solid var(--gold); padding:0 18px; position:sticky; top:0; z-index:10; box-shadow:0 1px 6px rgba(0,0,0,.05); }
+nav.tabs button { font-family:'Lato',sans-serif; font-weight:600; font-size:13px; background:none; border:none; padding:13px 16px; cursor:pointer; color:#5a3a5a; border-bottom:3px solid transparent; margin-bottom:-3px; transition:all .15s; }
+nav.tabs button:hover { color:var(--light-purple); }
+nav.tabs button.active { color:var(--light-purple); font-weight:700; border-bottom-color:var(--gold); }
+
+main { padding:30px clamp(18px,4vw,42px) 60px; max-width:1280px; margin:0 auto; }
+.section { display:none; }
+.section.active { display:block; }
+h2 { font-family:'Lato',sans-serif; font-weight:700; color:var(--light-purple); font-size:24px; margin:0 0 6px; padding-bottom:8px; border-bottom:3px solid var(--gold); }
+h3 { font-family:'Lato',sans-serif; font-weight:700; color:var(--light-purple); font-size:17px; margin:24px 0 12px; }
+.lede { font-family:'Lato',sans-serif; font-weight:300; font-size:15px; color:#555; margin:0 0 22px; }
+
+.kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin:16px 0 24px; }
+.kpi { background:#fff; padding:16px 18px; border-radius:6px; box-shadow:0 1px 5px rgba(0,0,0,.06); border-left:5px solid var(--gold); }
+.kpi:nth-child(even) { border-left-color:var(--light-purple); }
+.kpi .label { font-family:'Lato',sans-serif; font-weight:600; color:#5a3a5a; font-size:11px; letter-spacing:1.2px; text-transform:uppercase; }
+.kpi .value { font-family:'Lato',sans-serif; font-weight:900; color:var(--light-purple); font-size:32px; line-height:1.05; margin-top:4px; }
+.kpi:nth-child(even) .value { color:var(--dark-purple); }
+.kpi .sub { font-family:'Lato',sans-serif; font-weight:400; color:#777; font-size:12px; margin-top:3px; }
+.kpi.empty .value { color:#aaa; font-weight:700; font-size:24px; }
+.kpi.empty .value::after { content: " yet"; font-size:13px; color:#bbb; font-weight:400; font-style:italic; }
+
+.chart-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(380px,1fr)); gap:20px; margin:14px 0 26px; }
+.chart-box { background:#fff; padding:18px 20px 16px; border-radius:6px; box-shadow:0 1px 5px rgba(0,0,0,.06); }
+.chart-box h4 { font-family:'Lato',sans-serif; font-weight:700; color:var(--light-purple); font-size:14px; margin:0 0 12px; letter-spacing:.3px; }
+.chart-box canvas { max-height:280px; }
+
+table { width:100%; border-collapse:collapse; background:#fff; box-shadow:0 1px 5px rgba(0,0,0,.06); margin:10px 0 24px; font-size:14px; }
+th { font-family:'Lato',sans-serif; font-weight:700; background:var(--tint); color:var(--light-purple); text-align:left; padding:10px 12px; border-bottom:2px solid var(--gold); }
+th.num, td.num { text-align:right; }
+td { padding:9px 12px; border-bottom:1px solid #eee; }
+tr:nth-child(even) td { background:#fbf6f9; }
+
+.nr-value { color:#999; font-style:italic; font-size:.9em; }
+.note { background:var(--tint); border-left:4px solid var(--gold); padding:14px 18px; margin:18px 0; border-radius:4px; font-family:'Lato',sans-serif; font-size:13.5px; color:#444; }
+.note strong { color:var(--light-purple); }
+.note.alert { background:#fef3e1; border-left-color:var(--gold); }
+.note.empty-state { background:#f7f1f5; }
+
+.calendar { display:grid; grid-template-columns: 1fr; gap:0; background:#fff; border-radius:6px; box-shadow:0 1px 5px rgba(0,0,0,.06); overflow:hidden; }
+.cal-row { display:grid; grid-template-columns: 110px 1fr auto; gap:14px; padding:14px 18px; border-bottom:1px solid #eee; align-items:center; }
+.cal-row:last-child { border-bottom:none; }
+.cal-date { font-family:'Lato',sans-serif; font-weight:900; color:var(--light-purple); font-size:13px; letter-spacing:.5px; }
+.cal-event { font-family:'Lato',sans-serif; font-weight:600; font-size:14px; color:#222; }
+.cal-event .sub { font-weight:400; font-size:12.5px; color:#666; display:block; margin-top:1px; }
+.cal-days { font-family:'Lato',sans-serif; font-weight:600; font-size:11.5px; color:var(--dark-purple); background:var(--tint); padding:5px 11px; border-radius:14px; }
+.cal-days.past { background:#e7e7e7; color:#888; }
+.cal-days.urgent { background:var(--gold); color:#fff; }
+
+.progress-bar { background:#f0e0eb; border-radius:10px; overflow:hidden; height:14px; margin:4px 0; position:relative; }
+.progress-bar .fill { background:linear-gradient(90deg, var(--light-purple), var(--gold)); height:100%; transition:width .4s; }
+.progress-bar .label { position:absolute; top:0; left:50%; transform:translateX(-50%); font-family:'Lato',sans-serif; font-size:10.5px; line-height:14px; color:#fff; font-weight:700; text-shadow:0 1px 1px rgba(0,0,0,.3); }
+
+.empty-section { text-align:center; padding:40px 24px; background:#fff; border-radius:6px; box-shadow:0 1px 5px rgba(0,0,0,.06); border:2px dashed #e6d0dc; }
+.empty-section h4 { font-family:'Lato',sans-serif; color:var(--dark-purple); font-size:16px; margin:0 0 6px; }
+.empty-section p { font-family:'Lato',sans-serif; color:#777; font-size:13.5px; margin:0; max-width:520px; margin-left:auto; margin-right:auto; }
+.empty-section .icon { font-size:32px; color:var(--tint); margin-bottom:8px; }
+
+footer { background:var(--light-purple); color:#fff; padding:18px 28px; font-family:'Lato',sans-serif; font-size:12.5px; text-align:center; }
+footer .data-legend { margin-top:8px; opacity:.85; font-size:12px; }
+
+@media print {
+  nav.tabs { display:none; }
+  .countdown-bar { background:#521c50 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .section { display:block !important; page-break-after:always; }
+  header { background:var(--light-purple) !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>LWVSRQ GOTV Dashboard</h1>
+  <p class="subtitle">Get Out The Vote Campaign &nbsp;&middot;&nbsp; May 15 – November 3, 2026 &nbsp;&middot;&nbsp; Empowering voters. Defending democracy.</p>
+</header>
+
+<div class="countdown-bar" id="countdownBar"></div>
+
+<nav class="tabs" id="tabnav"></nav>
+<main id="main"></main>
+
+<footer>
+  LWVSRQ GOTV Dashboard &nbsp;|&nbsp; Campaign Window: May 15 – November 3, 2026 &nbsp;|&nbsp; Data refreshed July 15, 2026 &nbsp;|&nbsp; Florida Primary: August 18 &nbsp;|&nbsp; General Election: November 3
+  <div class="data-legend"><span class="nr-value">N/R</span> = Not Reported &nbsp;&middot;&nbsp; "Pre-campaign baseline" = Jan 1 – May 14, 2026 activity shown for context</div>
+</footer>
+
+<script>
+// ============ DATES & COUNTDOWN ============
+// Live countdown: TODAY refreshes every time the page loads.
+const TODAY = new Date();
+TODAY.setHours(0,0,0,0); // normalize to midnight so day calculations are consistent
+const CAMPAIGN_START = new Date('2026-05-15');
+const PRIMARY = new Date('2026-08-18');
+const GENERAL = new Date('2026-11-03');
+const CAMPAIGN_TOTAL_DAYS = Math.ceil((GENERAL - CAMPAIGN_START) / (1000*60*60*24));
+const CAMPAIGN_DAY = Math.ceil((TODAY - CAMPAIGN_START) / (1000*60*60*24));
+function parseDate(s) { const [m,d,y] = s.split('/').map(Number); return new Date(y, m-1, d); }
+function inWindow(dateStr) { return parseDate(dateStr) >= CAMPAIGN_START; }
+const VR_PRIMARY = new Date('2026-07-20');   // ~30 days before primary
+const VR_GENERAL = new Date('2026-10-05');   // ~29 days before general
+const EV_PRIMARY_START = new Date('2026-08-08');
+const EV_GENERAL_START = new Date('2026-10-24');
+const VBM_GENERAL_DEADLINE = new Date('2026-10-22'); // request deadline 12 days before
+const VBM_PRIMARY_DEADLINE = new Date('2026-08-06');
+
+function daysBetween(a, b) { return Math.ceil((b - a) / (1000*60*60*24)); }
+
+// ============ EMBEDDED DATA ============
+const period = { label:'GOTV Campaign', start:'2026-05-15', end:'2026-11-03', dataAsOf:'2026-06-01' };
+
+// CANDIDATE FORUMS — held forums include attendance; scheduled forums show TBDs
+const candidateForums = [
+  { date:'6/18/2026', dateObj:new Date('2026-06-18'), race:'County Commission Districts 2 & 4', format:'Hybrid', host:'LWVSRQ', cosponsors:'Suncoast Searchlight', live:82, virtual:29, views30:null, status:'held' },
+  { date:'6/23/2026', dateObj:new Date('2026-06-23'), race:'Sarasota County School Board Districts 1 & 4', format:'Hybrid', host:'LWVSRQ', cosponsors:'Suncoast Searchlight', live:55, virtual:49, views30:115, status:'held' },
+  { date:'6/24/2026', dateObj:new Date('2026-06-24'), race:'Sarasota County School Board District 5', format:'Hybrid', host:'LWVSRQ', cosponsors:'Suncoast Searchlight', live:44, virtual:29, views30:149, status:'held' }
+];
+const forumsScheduled = candidateForums.filter(f => f.status === 'scheduled').length;
+const forumsHeld = candidateForums.filter(f => f.status === 'held').length;
+const forumAttendanceLive = candidateForums.reduce((s,f) => s + (f.live||0), 0);
+const forumAttendanceVirtual = candidateForums.reduce((s,f) => s + (f.virtual||0), 0);
+const forumViews30 = candidateForums.reduce((s,f) => s + (f.views30||0), 0);
+const forumTotalAttendance = forumAttendanceLive + forumAttendanceVirtual;
+
+// VOTE 411 — launched! Tracy Geannopulos, 4 pipeline phases active
+const vote411 = [
+  { date:'6/1/2026',  activityType:'Guide Promotion Event', race:null, candidates:25, reporter:'Tracy Geannopulos' },
+  { date:'6/8/2026',  activityType:'Question Development', race:null, candidates:25, reporter:'Tracy Geannopulos' },
+  { date:'6/14/2026', activityType:'Candidate Outreach', race:null, candidates:25, reporter:'Tracy Geannopulos' },
+  { date:'6/21/2026', activityType:'Race Added to Guide', race:null, candidates:25, reporter:'Tracy Geannopulos' }
+];
+const vote411RacesActive = 25;
+
+// RALLIES — section removed per July 15 update
+
+// GOTV OUTREACH — 16 original June entries + 52 new July 15 additions from Mary Pat Aust's bulk log
+const gotvPartners = [
+  // Original June batch (Vilia Johnson & Anne Carter, submitted 6/23)
+  { date:'6/13/2026', partner:'Social Justice Alliance of FL Suncoast', orgType:'Coalition / Multi-org', region:'County-wide', stage:'Toolkit Delivered', reporter:'Vilia Johnson', notes:'Forwarded to 90 people' },
+  { date:'6/15/2026', partner:'AAUW Sarasota', orgType:'Civic Organization', region:'North County', stage:'Toolkit Delivered', reporter:'Vilia Johnson' },
+  { date:'6/15/2026', partner:'AAUW Venice', orgType:'Civic Organization', region:'South County', stage:'Toolkit Delivered', reporter:'Vilia Johnson' },
+  { date:'6/15/2026', partner:'Advocates for Constitutional Values', orgType:'Civic Organization', region:'County-wide', stage:'Toolkit Delivered', reporter:'Vilia Johnson' },
+  { date:'6/15/2026', partner:'ASLAH', orgType:'Civic Organization', region:'County-wide', stage:'Toolkit Delivered', reporter:'Vilia Johnson' },
+  { date:'6/15/2026', partner:"Women's Resource Center", orgType:'Civic Organization', region:'County-wide', stage:'Toolkit Delivered', reporter:'Anne Carter' },
+  { date:'6/15/2026', partner:'ALSO Youth', orgType:'Civic Organization', region:'County-wide', stage:'Initial Contact', reporter:'Anne Carter' },
+  { date:'6/15/2026', partner:'LWV Charlotte County', orgType:'Civic Organization', region:'Out of county', stage:'Toolkit Delivered', reporter:'Vilia Johnson' },
+  { date:'6/15/2026', partner:'LWV Manatee County', orgType:'Civic Organization', region:'Out of county', stage:'Toolkit Delivered', reporter:'Vilia Johnson' },
+  { date:'6/15/2026', partner:'NAACP of Charlotte County', orgType:'Civic Organization', region:'Out of county', stage:'Initial Contact', reporter:'Vilia Johnson', notes:'Contacted at Social Alliance for Democracy event' },
+  { date:'7/2/2026',  partner:'LULAC', orgType:'Civic Organization', region:'County-wide', stage:'Toolkit Delivered', reporter:'Multiple Contributors', notes:'Progressed from Initial Contact (6/15) to Toolkit Delivered' },
+  { date:'6/16/2026', partner:'NAACP', orgType:'Civic Organization', region:'County-wide', stage:'Toolkit Delivered', reporter:'Vilia Johnson' },
+  { date:'6/16/2026', partner:'SEE Alliance', orgType:'School', region:'County-wide', stage:'Toolkit Delivered', reporter:'Vilia Johnson' },
+  { date:'6/16/2026', partner:'Temple Emanu-el', orgType:'Faith Community', region:'North County', stage:'Initial Contact', reporter:'Vilia Johnson' },
+  { date:'6/16/2026', partner:'Patterson Foundation', orgType:'Civic Organization', region:'County-wide', stage:'Initial Contact', reporter:'Vilia Johnson' },
+  { date:'6/16/2026', partner:'WSLR', orgType:'Business', region:'County-wide', stage:'Toolkit Delivered', reporter:'Vilia Johnson' },
+  // July 15 batch (Mary Pat Aust — Multiple Contributors)
+  { date:'6/7/2026',  partner:'Solmart Media', orgType:'Business', region:'County-wide', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'6/15/2026', partner:'Forty Carrots Family Center', orgType:'Civic Organization', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/23/2026', partner:'Temple Emanu-el (follow-up)', orgType:'Faith Community', region:'North County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/25/2026', partner:'Healthy Start Coalition of Sarasota County', orgType:'Coalition / Multi-org', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/25/2026', partner:'Girls, Inc.', orgType:'Civic Organization', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/25/2026', partner:'Glasser/Schoenbaum Human Services Center', orgType:'Civic Organization', region:'North County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/25/2026', partner:'The Patterson Foundation (follow-up)', orgType:'Civic Organization', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/25/2026', partner:'Community Foundation of Sarasota County', orgType:'Foundation', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/25/2026', partner:'Dreamers Academy', orgType:'School', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/25/2026', partner:'CreArte Latino Cultural Center', orgType:'Civic Organization', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/25/2026', partner:'Arts & Cultural Alliance of Sarasota County', orgType:'Civic Organization', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/25/2026', partner:'Art Center Sarasota', orgType:'Civic Organization', region:'North County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'Jewish Federation Sarasota-Manatee', orgType:'Faith Community', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'Bookstore1', orgType:'Business', region:'North County', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'State College of Florida', orgType:'School', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'William G. and Marie Selby Foundation', orgType:'Foundation', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'Visit Sarasota', orgType:'Business', region:'North County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'John & Mable Ringling Museum of Art', orgType:'Foundation', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'Siesta Key Chamber of Commerce', orgType:'Business', region:'North County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'Senior Friendship Center', orgType:'Civic Organization', region:'North County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'Sarasota Young Professionals Group', orgType:'Business', region:'North County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'Sarasota County Libraries', orgType:'Government', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'Manasota Black Chamber of Commerce', orgType:'Business', region:'North County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'Literacy Volunteers of South Sarasota County', orgType:'Civic Organization', region:'South County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'Lakewood Ranch Business Alliance (LWRBA)', orgType:'Business', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'Jewish Federation', orgType:'Faith Community', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'Humane Society of Sarasota County (HSSC)', orgType:'Civic Organization', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'Greater Sarasota Chamber of Commerce', orgType:'Business', region:'North County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/26/2026', partner:'Downtown Sarasota Alliance (DSA)', orgType:'Business', region:'North County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/29/2026', partner:'Sarasota Bar Association', orgType:'Civic Organization', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'6/29/2026', partner:'United Way of South Sarasota County', orgType:'Civic Organization', region:'South County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'7/2/2026',  partner:'AAUW', orgType:'Civic Organization', region:'County-wide', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'7/2/2026',  partner:'Plymouth Harbor', orgType:'Retirement/Assisted Living', region:'North County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'7/2/2026',  partner:'See Alliance', orgType:'School', region:'County-wide', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'7/2/2026',  partner:'Immigration Justice Coalition', orgType:'Civic Organization', region:'County-wide', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'7/2/2026',  partner:'Gulf Coast Latin Chamber of Commerce', orgType:'Business', region:'County-wide', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'7/2/2026',  partner:'Gulf Coast Community Foundation', orgType:'Foundation', region:'County-wide', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'7/2/2026',  partner:'Florida Veterans for Common Sense', orgType:'Civic Organization', region:'County-wide', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'7/2/2026',  partner:'Council of Neighborhood Associations (CONA)', orgType:'Civic Organization', region:'County-wide', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'7/2/2026',  partner:'Community Action Network', orgType:'Civic Organization', region:'County-wide', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'7/2/2026',  partner:'Coalition of City Neighborhood Assns (Sarasota)', orgType:'Civic Organization', region:'North County', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'7/2/2026',  partner:'ASALH', orgType:'Civic Organization', region:'County-wide', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'7/2/2026',  partner:'Alta Vista Neighborhood Association', orgType:'Civic Organization', region:'North County', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'7/6/2026',  partner:'Business & Professional Women (Englewood/Venice)', orgType:'Civic Organization', region:'South County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'7/6/2026',  partner:'Business & Professional Women (North Sarasota)', orgType:'Civic Organization', region:'North County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'7/6/2026',  partner:'Suncoast Jewish Alliance', orgType:'Faith Community', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'7/6/2026',  partner:'Osprey Nokomis Chamber of Commerce', orgType:'Business', region:'South County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'7/6/2026',  partner:'North Port Area Chamber of Commerce', orgType:'Business', region:'South County', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'7/6/2026',  partner:'Florida Policy Institute', orgType:'Civic Organization', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'7/6/2026',  partner:'Education Foundation of Sarasota County', orgType:'School', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'7/6/2026',  partner:'Conservation Foundation of the Gulf Coast', orgType:'Foundation', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'7/6/2026',  partner:'Choose Democracy Now', orgType:'Civic Organization', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' },
+  { date:'7/9/2026',  partner:'Project 180', orgType:'Civic Organization', region:'County-wide', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'7/9/2026',  partner:'First Congregational Church', orgType:'Faith Community', region:'North County', stage:'Toolkit Delivered', reporter:'Multiple Contributors' },
+  { date:'7/9/2026',  partner:'Sarasota County Arts Education Partnership', orgType:'School', region:'County-wide', stage:'Initial Contact', reporter:'Multiple Contributors' }
+];
+const partnersTotal = gotvPartners.length;
+const partnersDelivered = gotvPartners.filter(p => p.stage === 'Toolkit Delivered').length;
+const partnersInitial = gotvPartners.filter(p => p.stage === 'Initial Contact').length;
+
+// SOCIAL MEDIA — full June monthly report added Jul 13
+const socialMedia = [
+  { snapshotDate:'6/30/2026', platform:'Facebook',  reach:33543, engagement:2091, audienceSize:1300, reporter:'Shawn Bartelt', period:'June monthly' },
+  { snapshotDate:'6/30/2026', platform:'Instagram', reach:8500,  engagement:422,  audienceSize:360,  reporter:'Shawn Bartelt', period:'June monthly' },
+  { snapshotDate:'6/9/2026',  platform:'Instagram', reach:2800,  engagement:310,  audienceSize:350,  reporter:'Shawn Bartelt', period:'mid-June snapshot' },
+  { snapshotDate:'5/31/2026', platform:'Website',   reach:1899,  engagement:null, audienceSize:null, reporter:'Mary Pat Aust', period:'May monthly' }
+];
+const socialTotalImpressions = 42131;  // June all-platforms total
+const socialTotalEngagement = 2527;    // June all-platforms total
+const socialJuneReach = 33543 + 8500;  // FB + IG only (X, Bluesky, LinkedIn posted but unquantified)
+
+// VOTER SERVICES — full YTD list; campaign-window filter applied below
+const voterServicesAll = [
+  { date:'1/19/2026', type:'Public community event', region:null, reporter:'Kathleen McEachran', online:null, hardCopy:null, vbmProvided:10, engaged:30, voterStatusChecks:null },
+  { date:'1/22/2026', type:'Speakers Bureau tabling', region:null, reporter:'Barbara Ryder', online:6, hardCopy:null, vbmProvided:10, engaged:30, voterStatusChecks:null },
+  { date:'1/22/2026', type:'Speakers Bureau tabling', region:null, reporter:'Kathleen McEachran', online:null, hardCopy:null, vbmProvided:10, engaged:48, voterStatusChecks:null },
+  { date:'2/14/2026', type:'Public community event', region:null, reporter:'Barbara Ryder', online:null, hardCopy:null, vbmProvided:null, engaged:34, voterStatusChecks:null },
+  { date:'3/28/2026', type:'Public community event', region:null, reporter:'Barbara Ryder', online:null, hardCopy:null, vbmProvided:1, engaged:15, voterStatusChecks:null },
+  { date:'3/30/2026', type:'Speakers Bureau tabling', region:null, reporter:'Barbara Ryder', online:null, hardCopy:null, vbmProvided:null, engaged:26, voterStatusChecks:null, notes:'Distributed Vote101 cards from SoE office' },
+  { date:'4/2/2026',  type:'Speakers Bureau tabling', region:null, reporter:'Barbara Ryder', online:null, hardCopy:2, vbmProvided:6, engaged:21, voterStatusChecks:53, notes:'Checked voter status for 53 people' },
+  { date:'4/15/2026', type:'Public community event', region:null, reporter:'Barbara Ryder', online:1, hardCopy:null, vbmProvided:null, engaged:54, voterStatusChecks:null },
+  { date:'4/15/2026', type:'Speakers Bureau tabling', region:null, reporter:'Barbara Ryder', online:null, hardCopy:null, vbmProvided:null, engaged:72, voterStatusChecks:null, notes:'Most voters used QR codes to request VBM' },
+  { date:'4/18/2026', type:'Speakers Bureau tabling', region:null, reporter:'Barbara Ryder', online:1, hardCopy:null, vbmProvided:null, engaged:23, voterStatusChecks:2, notes:'5 picked up "join the League" booklets' },
+  { date:'4/26/2026', type:'Speakers Bureau tabling', region:null, reporter:'Marilyn Lucht', online:null, hardCopy:2, vbmProvided:1, engaged:15, voterStatusChecks:9, notes:'3 could not request Manatee VBM (website down)' },
+  { date:'4/26/2026', type:'Speakers Bureau tabling', region:null, reporter:'Barbara Ryder', online:null, hardCopy:null, vbmProvided:2, engaged:15, voterStatusChecks:9, notes:'Could not help 1 Manatee resident (SoE site down)' },
+  { date:'5/2/2026',  type:'Public community event', region:null, reporter:'Barbara Ryder', online:null, hardCopy:null, vbmProvided:1, engaged:32, voterStatusChecks:2 },
+  { date:'5/11/2026', type:'Speakers Bureau tabling', region:null, reporter:'Barbara Ryder', online:null, hardCopy:2, vbmProvided:8, engaged:23, voterStatusChecks:17 },
+  { date:'5/14/2026', type:'Speakers Bureau tabling', region:null, reporter:'Barbara Ryder', online:2, hardCopy:2, vbmProvided:null, engaged:15, voterStatusChecks:17 },
+  { date:'5/17/2026', type:'Speakers Bureau tabling', region:null, reporter:'Barbara Ryder', online:null, hardCopy:null, vbmProvided:null, engaged:4, voterStatusChecks:null, notes:'4 vote411.org cards distributed' },
+  { date:'6/6/2026',  type:'Public community event', region:null, reporter:'Barbara Ryder', online:0, hardCopy:5, vbmProvided:0, engaged:59, voterStatusChecks:1, notes:'1 person picked up membership info; 1 person checked Voter Reg/VBM' },
+  { date:'6/18/2026', type:'Candidate Forum tabling', region:null, reporter:'Barbara Ryder', online:0, hardCopy:0, vbmProvided:0, engaged:20, voterStatusChecks:null, notes:'County Commission forum. Few stop by the table at forums; distributed "important dates" 1-pagers and Vote411.org cards' },
+  { date:'6/23/2026', type:'Candidate Forum tabling', region:null, reporter:'Barbara Ryder', online:0, hardCopy:0, vbmProvided:0, engaged:33, voterStatusChecks:null, notes:'School Board 1 & 4 forum. 28 of 33 engagements with non-League members. Bundled 1-pager with School Board + School Choice flyers, handed them out in the forum room pre-start' },
+  { date:'6/24/2026', type:'Candidate Forum tabling', region:null, reporter:'Barbara Ryder', online:0, hardCopy:0, vbmProvided:0, engaged:23, voterStatusChecks:null, notes:'School Board 5 forum. Passed out dates 1-pager + School Board + School Choice flyers to ~37 attendees' },
+  { date:'6/24/2026', type:'Candidate Forum tabling', region:null, reporter:'Debbie Starr',  online:0, hardCopy:0, vbmProvided:0, engaged:0,  voterStatusChecks:null, notes:'School Board 5 forum, second reporter. "This was a candidates\' forum, not focused on voter information unless asked."' },
+  { date:'6/27/2026', type:'Public community event', region:null, reporter:'Barbara Ryder', online:0, hardCopy:0, vbmProvided:0, engaged:20, voterStatusChecks:null, notes:'37 packets distributed (SB + School Choice flyers + dates 1-pager). 20 people actually stopped and talked.' },
+  { date:'6/28/2026', type:'Manatee+Sarasota SB Candidates Meet & Greet', region:'Temple Emanu-el', reporter:'Barbara Ryder', online:0, hardCopy:0, vbmProvided:0, engaged:16, voterStatusChecks:25, notes:'Successful new tabling location. Assisted 25 in checking voter reg/VBM status.' },
+  { date:'7/2/2026',  type:'Speakers Bureau tabling', region:'Temple Emanu-el', reporter:'Barbara Ryder', online:0, hardCopy:0, vbmProvided:1, engaged:7,  voterStatusChecks:null, notes:'SB presentation drew 30 attendees at Temple Emanu-el. 15 SB/School Choice/primary packets distributed. 3 interested in membership.' },
+  { date:'7/4/2026',  type:'Public community event', region:null, reporter:'Barbara Ryder', online:0, hardCopy:0, vbmProvided:0, engaged:36, voterStatusChecks:null, notes:'July 4th parade after-party. 61 primary packets handed out to attendees (many with children).' },
+  { date:'7/10/2026', type:'Public community event', region:'Venice', reporter:'Barbara Ryder', online:0, hardCopy:0, vbmProvided:null, engaged:43, voterStatusChecks:null, notes:'Christmas in July in Venice. Hot day, lower foot traffic. 43 people received primary/Vote411 info; 2 membership brochures distributed.' }
+];
+// Pre-campaign baseline (before May 15)
+const voterServicesPre = voterServicesAll.filter(e => !inWindow(e.date));
+const voterServices = voterServicesAll.filter(e => inWindow(e.date));
+const vsEngaged = voterServices.reduce((s,e) => s + (e.engaged||0), 0);
+const vsVBM = voterServices.reduce((s,e) => s + (e.vbmProvided||0), 0);
+const vsHardCopy = voterServices.reduce((s,e) => s + (e.hardCopy||0), 0);
+const vsOnline = voterServices.reduce((s,e) => s + (e.online||0), 0);
+const vsStatusChecks = voterServices.reduce((s,e) => s + (e.voterStatusChecks||0), 0);
+// Pre-campaign totals
+const vsPreEngaged = voterServicesPre.reduce((s,e) => s + (e.engaged||0), 0);
+const vsPreVBM = voterServicesPre.reduce((s,e) => s + (e.vbmProvided||0), 0);
+
+// SPEAKERS BUREAU — GOTV-relevant presentations; full list, filter applied below
+const gotvSpeakersAll = [
+  { date:'1/22/2026', title:'Mid-Decade Redistricting', host:'Aviva Senior Living', topic:'redistricting', live:40 },
+  { date:'3/30/2026', title:'Mid-Decade Redistricting', host:'Ringling College', topic:'redistricting', live:14 },
+  { date:'4/2/2026',  title:'Mid-Decade Redistricting', host:'Plymouth Harbor', topic:'redistricting', live:35 },
+  { date:'4/18/2026', title:'Mid-Decade Redistricting', host:'Venice Area Democratic Club', topic:'redistricting', live:119 },
+  { date:'4/19/2026', title:'Open Primaries: One Person One Vote', host:'Advocates for Constitutional Values', topic:'primaries', live:25 },
+  { date:'4/26/2026', title:"The Fight for Women's Suffrage", host:'Unitarian Universalists Sarasota', topic:'voting rights', live:34, virtual:20 },
+  { date:'5/11/2026', title:'Protect Your Vote: FL Voter ID Act', host:'Plymouth Harbor', topic:'voter ID', live:40 },
+  { date:'5/14/2026', title:'Protect Your Vote: FL Voter ID Act', host:'Aviva', topic:'voter ID', live:50 },
+  { date:'5/21/2026', title:'Recent Voter Suppression Laws (FL)', host:'Heritage Pines Democratic Club (Pasco)', topic:'voter suppression', live:32 }
+];
+const gotvSpeakersPre = gotvSpeakersAll.filter(e => !inWindow(e.date));
+const gotvSpeakers = gotvSpeakersAll.filter(e => inWindow(e.date));
+const sbLive = gotvSpeakers.reduce((s,e) => s + (e.live||0), 0);
+const sbVirtual = gotvSpeakers.reduce((s,e) => s + (e.virtual||0), 0);
+const sbPreLive = gotvSpeakersPre.reduce((s,e) => s + (e.live||0), 0);
+const sbPreVirtual = gotvSpeakersPre.reduce((s,e) => s + (e.virtual||0), 0);
+
+// EDITORIAL — election/voting-rights related only; filter applied
+const gotvEditorialAll = [
+  { date:'2/16/2026', author:'Rhonda Peters', publication:'Sarasota Herald Tribune', topic:'FL Legislature / Proof of Citizenship / Voter Suppression', type:'Op/Ed Piece' }
+];
+const gotvEditorialPre = gotvEditorialAll.filter(e => !inWindow(e.date));
+const gotvEditorial = gotvEditorialAll.filter(e => inWindow(e.date));
+
+// COMMUNICATIONS — Nancy Morrison logged 8 in-window sends (May 30 – Jun 29, submitted Jul 11)
+const commsGOTVAll = [
+  { date:'5/2/2026',  type:'Action Alert', sent:1, openRate:0.70, clickRate:0.02 },
+  { date:'5/2/2026',  type:'Events Announcement', sent:3, openRate:0.82, clickRate:0.08 },
+  { date:'5/2/2026',  type:'Newsletter', sent:1, openRate:0.74, clickRate:0.04 },
+  { date:'5/30/2026', type:'Newsletter', sent:1344, openRate:0.721, clickRate:0.066 },
+  { date:'6/4/2026',  type:'Candidate Forum Invitation', sent:1347, openRate:0.74, clickRate:0.04 },
+  { date:'6/9/2026',  type:'Candidate Forum Update', sent:1348, openRate:0.74, clickRate:0.05 },
+  { date:'6/15/2026', type:'GOTV Help Us Spread the Word', sent:561, openRate:0.96, clickRate:0.05 },
+  { date:'6/18/2026', type:'Candidate Forum Reminder', sent:1442, openRate:0.62, clickRate:0.02 },
+  { date:'6/22/2026', type:'Events Announcement', sent:1449, openRate:0.61, clickRate:0.04 },
+  { date:'6/23/2026', type:'Action Alert', sent:1439, openRate:0.70, clickRate:0.07 },
+  { date:'6/29/2026', type:'Newsletter', sent:1441, openRate:0.69, clickRate:0.06 }
+];
+const commsGOTVPre = commsGOTVAll.filter(e => !inWindow(e.date));
+const commsGOTV = commsGOTVAll.filter(e => inWindow(e.date));
+const commsTotalSent = commsGOTV.reduce((s,e) => s + e.sent, 0);
+const commsWeightedOpen = commsGOTV.reduce((s,e) => s + e.sent * e.openRate, 0) / commsTotalSent;
+const commsWeightedClick = commsGOTV.reduce((s,e) => s + e.sent * e.clickRate, 0) / commsTotalSent;
+const commsUnsubscribes = 16;
+
+// EVENTS — GOTV-themed events; pre-campaign reference only
+const gotvEventsAll = [
+  { date:'4/25/2026', title:'2026 Annual Meeting: Mobilize for the Midterms', type:'GOTV Launch', registered:75, attended:70 },
+  { date:'2/4/2026',  title:'Federal Judiciary Study Town Hall', type:'Civic Ed', registered:12, attended:10 }
+];
+const gotvEvents = gotvEventsAll.filter(e => inWindow(e.date));
+const gotvEventsPre = gotvEventsAll.filter(e => !inWindow(e.date));
+
+// 2026 ELECTION CALENDAR
+const calendar = [
+  { date:'Jun 18', dateObj:new Date('2026-06-18'), event:'LWVSRQ Candidate Forum: County Commission ✓ HELD', sub:'111 attended (82 live, 29 virtual) — hybrid, Suncoast Searchlight', type:'lwv' },
+  { date:'Jun 23', dateObj:new Date('2026-06-23'), event:'LWVSRQ Candidate Forum: School Board 1 & 4 ✓ HELD', sub:'104 attended (55 live, 49 virtual) + 115 views — hybrid, Suncoast Searchlight', type:'lwv' },
+  { date:'Jun 24', dateObj:new Date('2026-06-24'), event:'LWVSRQ Candidate Forum: School Board 5 ✓ HELD', sub:'73 attended (44 live, 29 virtual) + 149 views — hybrid, Suncoast Searchlight', type:'lwv' },
+  { date:'Jul 20', dateObj:VR_PRIMARY, event:'Voter Registration Deadline (Primary)', sub:'Last day to register to vote in the August primary' },
+  { date:'Aug 6',  dateObj:VBM_PRIMARY_DEADLINE, event:'VBM Request Deadline (Primary)', sub:'Last day to request a Vote by Mail ballot for the primary' },
+  { date:'Aug 8',  dateObj:EV_PRIMARY_START, event:'Early Voting Begins (Primary)', sub:'Sarasota County early voting period opens' },
+  { date:'Aug 18', dateObj:PRIMARY, event:'FLORIDA PRIMARY ELECTION', sub:'Statewide primary — top priority GOTV push' },
+  { date:'Oct 5',  dateObj:VR_GENERAL, event:'Voter Registration Deadline (General)', sub:'Last day to register to vote in the general election' },
+  { date:'Oct 22', dateObj:VBM_GENERAL_DEADLINE, event:'VBM Request Deadline (General)', sub:'Last day to request a Vote by Mail ballot' },
+  { date:'Oct 24', dateObj:EV_GENERAL_START, event:'Early Voting Begins (General)', sub:'Sarasota County early voting opens' },
+  { date:'Nov 3',  dateObj:GENERAL, event:'GENERAL ELECTION', sub:'Federal midterms + state and local races' }
+];
+
+// ============ HELPERS ============
+function nr(value, suffix) {
+  if (value === null || value === undefined) return '<span class="nr-value">N/R</span>';
+  if (suffix) return value + suffix;
+  return value;
+}
+function pct(v) { return (v*100).toFixed(1) + '%'; }
+function fmt(v, decimals=0) {
+  if (v === null || v === undefined) return nr(null);
+  if (typeof v !== 'number') return v;
+  return v.toLocaleString('en-US', { maximumFractionDigits: decimals });
+}
+
+function emptySection(formName, formUrl) {
+  return `
+    <div class="empty-section">
+      <div class="icon">📋</div>
+      <h4>No real submissions yet — ${formName}</h4>
+      <p>This section will populate once team leaders begin reporting through the form. Test submissions have been filtered out.</p>
+    </div>
+  `;
+}
+
+// ============ COUNTDOWN BAR ============
+function renderCountdown() {
+  const dGen = daysBetween(TODAY, GENERAL);
+  const dPri = daysBetween(TODAY, PRIMARY);
+  const pct = Math.round(CAMPAIGN_DAY/CAMPAIGN_TOTAL_DAYS*100);
+  const bar = document.getElementById('countdownBar');
+  bar.innerHTML = `
+    <div class="cd-block">
+      <div class="lab">Campaign Day</div>
+      <div class="num">${CAMPAIGN_DAY}<span style="font-size:18px;color:#e6c9dc;font-weight:400"> / ${CAMPAIGN_TOTAL_DAYS}</span></div>
+      <div class="desc">${pct}% of campaign elapsed</div>
+    </div>
+    <div class="cd-block ${dGen<=90?'urgent':''}">
+      <div class="lab">Days to General Election</div>
+      <div class="num">${dGen}</div>
+      <div class="desc">November 3, 2026</div>
+    </div>
+    <div class="cd-block">
+      <div class="lab">Days to FL Primary</div>
+      <div class="num">${dPri}</div>
+      <div class="desc">August 18, 2026</div>
+    </div>
+    <div class="cd-block">
+      <div class="lab">Days to Voter Reg. Deadline</div>
+      <div class="num">${daysBetween(TODAY, VR_PRIMARY)}</div>
+      <div class="desc">July 20 (Primary)</div>
+    </div>
+  `;
+}
+
+// ============ TAB STRUCTURE ============
+const tabs = [
+  { id:'overview', label:'Overview', render: renderOverview },
+  { id:'calendar', label:'Election Calendar', render: renderCalendar },
+  { id:'forums', label:'Candidate Forums', render: renderForums },
+  { id:'vote411', label:'Vote 411', render: renderVote411 },
+  { id:'voter', label:'Voter Services', render: renderVoter },
+  { id:'speakers', label:'GOTV Speakers', render: renderSpeakers },
+  { id:'partners', label:'GOTV Outreach', render: renderPartners },
+  { id:'comms', label:'Communications', render: renderComms },
+  { id:'editorial', label:'Editorial', render: renderEditorial },
+  { id:'social', label:'Social Media', render: renderSocial },
+  { id:'status', label:'Readiness Check', render: renderStatus }
+];
+
+// ============ RENDERERS ============
+function renderOverview() {
+  const dGen = daysBetween(TODAY, GENERAL);
+  return `
+    <h2>GOTV Campaign Snapshot — Day ${CAMPAIGN_DAY} of ${CAMPAIGN_TOTAL_DAYS}</h2>
+    <p class="lede">Activity within the May 15 – November 3, 2026 GOTV campaign window. Pre-campaign baseline shown for context.</p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">People Engaged (Voter Services)</div><div class="value">${fmt(vsEngaged)}</div><div class="sub">${voterServices.length} event in window &middot; ${fmt(vsPreEngaged)} pre-campaign</div></div>
+      <div class="kpi"><div class="label">VBM Forms Provided</div><div class="value">${fmt(vsVBM)}</div><div class="sub">Hard-copy: ${vsHardCopy} &middot; ${fmt(vsPreVBM)} pre-campaign</div></div>
+      <div class="kpi"><div class="label">GOTV Speakers Reach (in window)</div><div class="value">${fmt(sbLive+sbVirtual)}</div><div class="sub">${gotvSpeakers.length} event &middot; ${fmt(sbPreLive+sbPreVirtual)} pre-campaign reach</div></div>
+      <div class="kpi"><div class="label">Candidate Forums</div><div class="value">${forumsHeld}</div><div class="sub">${fmt(forumTotalAttendance)} attended &middot; ${fmt(forumViews30)} 30-day views</div></div>
+      <div class="kpi"><div class="label">GOTV Outreach Partners</div><div class="value">${partnersTotal}</div><div class="sub">${partnersDelivered} toolkits delivered &middot; ${partnersInitial} initial contacts</div></div>
+      <div class="kpi"><div class="label">Vote 411 Races on Guide</div><div class="value">${vote411RacesActive}</div><div class="sub">${vote411.length} pipeline phases active</div></div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="chart-box"><h4>Activity Timeline — Pre-Campaign vs. Campaign Window</h4><canvas id="chartVSTimeline"></canvas></div>
+      <div class="chart-box"><h4>GOTV Speakers Reach by Topic (cumulative)</h4><canvas id="chartSpeakersTopic"></canvas></div>
+    </div>
+
+    <h3>GOTV Channel Readiness</h3>
+    <table>
+      <thead><tr><th>Channel</th><th>Status</th><th>In-Window Activity</th><th>Next Milestone</th></tr></thead>
+      <tbody>
+        <tr><td>Candidate Forums</td><td style="color:#820263;font-weight:600">Active</td><td>${forumsHeld} held (${fmt(forumTotalAttendance)} attended, ${fmt(forumViews30)} 30-day views)</td><td>State / Federal forums for Sep–Oct</td></tr>
+        <tr><td>Vote 411 Voter Guide</td><td style="color:#820263;font-weight:600">Active</td><td>${vote411RacesActive} races on guide &middot; all 4 phases in motion</td><td>Ramp candidate response collection through July</td></tr>
+        <tr><td>GOTV Outreach</td><td style="color:#820263;font-weight:600">Active</td><td>${partnersTotal} partners engaged (${partnersDelivered} toolkits delivered, ${partnersInitial} initial contacts)</td><td>Continue follow-up conversion to deliveries</td></tr>
+        <tr><td>Voter Services tabling</td><td style="color:#820263;font-weight:600">Active</td><td>${voterServices.length} event &middot; ${fmt(vsEngaged)} engaged</td><td>Ramp to weekly cadence through Nov</td></tr>
+        <tr><td>GOTV Speakers Bureau</td><td style="color:#820263;font-weight:600">Active</td><td>${gotvSpeakers.length} presentation &middot; ${fmt(sbLive+sbVirtual)} reached</td><td>Schedule "Know Your Ballot" series Aug–Oct</td></tr>
+        <tr><td>Communications email</td><td style="color:#820263;font-weight:600">Active</td><td>${fmt(commsTotalSent)} sent &middot; ${pct(commsWeightedOpen)} weighted open &middot; ${commsUnsubscribes} unsubs</td><td>July send data by Aug 5</td></tr>
+        <tr><td>Social Media reporting</td><td style="color:#820263;font-weight:600">Active</td><td>June: ${fmt(socialTotalImpressions)} impressions &middot; ${fmt(socialTotalEngagement)} engagement &middot; FB dominant</td><td>Add X/Bluesky/LinkedIn metrics; weekly cadence</td></tr>
+        <tr><td>Editorial / Op-Eds</td><td style="color:#d4890a;font-weight:600">No in-window data yet</td><td>${nr(null)}</td><td>Aim 1–2 op-eds per month Jul–Oct</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note">
+      <strong>The big picture:</strong> Day ${CAMPAIGN_DAY} of the ${CAMPAIGN_TOTAL_DAYS}-day campaign window. <strong>All 3 planned June forums delivered</strong> (${fmt(forumTotalAttendance)} attendees, ${fmt(forumViews30)} 30-day views). Vote 411 has <strong>${vote411RacesActive} races on the guide</strong>. Partner Toolkit at ${partnersTotal} partners. Communications backfilled with <strong>${fmt(commsTotalSent)} in-window emails</strong> (${pct(commsWeightedOpen)} weighted open). Social Media June total: <strong>${fmt(socialTotalImpressions)} impressions</strong>. Seven of nine channels now Active. ${dGen} days to the General Election.
+    </div>
+  `;
+}
+
+function renderCalendar() {
+  return `
+    <h2>2026 Election Calendar</h2>
+    <p class="lede">Florida-specific election dates and GOTV milestones. Days remaining count from today (June 1, 2026).</p>
+    <div class="calendar">
+      ${calendar.map(e => {
+        const d = daysBetween(TODAY, e.dateObj);
+        const cls = d < 0 ? 'past' : (d <= 30 ? 'urgent' : '');
+        const lab = d < 0 ? `${Math.abs(d)} days ago` : (d === 0 ? 'TODAY' : `in ${d} days`);
+        return `<div class="cal-row">
+          <div class="cal-date">${e.date.toUpperCase()}</div>
+          <div class="cal-event">${e.event}<span class="sub">${e.sub}</span></div>
+          <div class="cal-days ${cls}">${lab}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="note"><strong>Plan against these dates:</strong> Candidate forums should land 4–6 weeks before each election; GOTV emails ramp 30/14/7 days out from each registration deadline; Vote 411 race entry should be complete before candidate outreach (≈ 8 weeks before primary).</div>
+  `;
+}
+
+function renderForums() {
+  return `
+    <h2>Candidate Forums</h2>
+    <p class="lede">Forums for races in Sarasota County and surrounding areas.</p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">Forums Held</div><div class="value">${forumsHeld}</div><div class="sub">all June forums delivered</div></div>
+      <div class="kpi"><div class="label">Total Attendance</div><div class="value">${fmt(forumTotalAttendance)}</div><div class="sub">${fmt(forumAttendanceLive)} live &middot; ${fmt(forumAttendanceVirtual)} virtual</div></div>
+      <div class="kpi"><div class="label">30-Day Views</div><div class="value">${fmt(forumViews30)}</div><div class="sub">School Board recordings (Jun 23/24)</div></div>
+      <div class="kpi"><div class="label">Total Reach</div><div class="value">${fmt(forumTotalAttendance + forumViews30)}</div><div class="sub">attended + viewed</div></div>
+    </div>
+
+    <h3>Forums Held</h3>
+    <table>
+      <thead><tr><th>Date</th><th>Race</th><th>Format</th><th>Co-sponsors</th><th class="num">Live</th><th class="num">Virtual</th><th class="num">30-Day Views</th><th class="num">Total Reach</th></tr></thead>
+      <tbody>
+        ${candidateForums.map(f => {
+          const total = (f.live || 0) + (f.virtual || 0) + (f.views30 || 0);
+          return `<tr>
+            <td><strong>${f.date}</strong></td>
+            <td>${f.race}</td>
+            <td>${f.format === 'TBD' ? '<span class="nr-value">TBD</span>' : f.format}</td>
+            <td>${f.cosponsors || '<span class="nr-value">N/R</span>'}</td>
+            <td class="num">${nr(f.live)}</td>
+            <td class="num">${nr(f.virtual)}</td>
+            <td class="num">${nr(f.views30)}</td>
+            <td class="num"><strong>${total > 0 ? total : nr(null)}</strong></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+
+    <div class="note"><strong>Strong June delivery.</strong> All three planned forums held on schedule, hybrid format, Suncoast Searchlight as consistent co-sponsor. The two School Board forums (Jun 23 & 24) drew 177 combined attendees plus 264 views to date. County Commission 30-day views will populate around July 18.</div>
+
+    <h3>Forums Still to Schedule</h3>
+    <table>
+      <thead><tr><th>Race</th><th>Suggested Window</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td>State House / Senate</td><td>Sep – Oct</td><td>Coordinate with LWVFL and sister chapters</td></tr>
+        <tr><td>U.S. House (FL-16, FL-17)</td><td>Sep – Oct</td><td>Live + Virtual + Live-stream</td></tr>
+      </tbody>
+    </table>
+
+    <div class="note"><strong>Reminder:</strong> Capture 30-day video views for the June 18 County Commission forum around July 18 and update this dashboard. Then focus on scheduling State/Federal forums for September–October.</div>
+  `;
+}
+
+function renderVote411() {
+  return `
+    <h2>Vote 411 Voter Guide</h2>
+    <p class="lede">Race entry and candidate outreach for the Vote411.org nonpartisan voter guide. Led by Tracy Geannopulos.</p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">Races on Guide</div><div class="value">${vote411RacesActive}</div><div class="sub">Sarasota County offices</div></div>
+      <div class="kpi"><div class="label">Pipeline Phases Active</div><div class="value">${vote411.length} / 4</div><div class="sub">all phases in motion</div></div>
+      <div class="kpi"><div class="label">Guide Promotion Started</div><div class="value">Jun 1</div><div class="sub">campaign began at kickoff</div></div>
+      <div class="kpi"><div class="label">Race Entry Complete</div><div class="value">Jun 21</div><div class="sub">ahead of Jul 1 target</div></div>
+    </div>
+    <h3>Vote 411 Activity Log</h3>
+    <table>
+      <thead><tr><th>Date</th><th>Activity Type</th><th class="num">Candidates / Races</th><th>Reporter</th></tr></thead>
+      <tbody>
+        ${vote411.map(v => `<tr>
+          <td>${v.date}</td>
+          <td>${v.activityType}</td>
+          <td class="num">${nr(v.candidates)}</td>
+          <td>${v.reporter}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    <div class="note"><strong>Full pipeline live.</strong> Vote 411 moved from "Not started" to "all four phases active" in about three weeks — Guide Promotion started 6/1, Question Development 6/8, Candidate Outreach 6/14, Race Added to Guide 6/21. Tracy Geannopulos is hitting milestones ahead of the Jul 1 targets. Recommend logging candidate responses as they come in through July.</div>
+  `;
+}
+
+function renderVoter() {
+  return `
+    <h2>Voter Services</h2>
+    <p class="lede">The frontline of GOTV — tabling events at community gatherings and Speakers Bureau presentations.</p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">Events in Campaign Window</div><div class="value">${voterServices.length}</div><div class="sub">since May 15</div></div>
+      <div class="kpi"><div class="label">People Engaged (in window)</div><div class="value">${fmt(vsEngaged)}</div><div class="sub">${fmt(vsPreEngaged)} engaged pre-campaign</div></div>
+      <div class="kpi"><div class="label">VBM Forms Provided (in window)</div><div class="value">${fmt(vsVBM)}</div><div class="sub">${fmt(vsPreVBM)} provided pre-campaign</div></div>
+      <div class="kpi"><div class="label">Voter Status Checks</div><div class="value">${fmt(vsStatusChecks)}</div><div class="sub">on-site lookups by volunteers</div></div>
+      <div class="kpi"><div class="label">Online Reg. Help</div><div class="value">${fmt(vsOnline)}</div><div class="sub">people assisted</div></div>
+      <div class="kpi"><div class="label">Hard-Copy Forms</div><div class="value">${fmt(vsHardCopy)}</div><div class="sub">distributed</div></div>
+    </div>
+    <h3>Voter Services Activity — Campaign Window (May 15 →)</h3>
+    <table>
+      <thead><tr><th>Date</th><th>Event Type</th><th>Reporter</th><th class="num">People Engaged</th><th class="num">VBM Provided</th><th class="num">Online</th><th class="num">Hard-Copy</th><th>Notes</th></tr></thead>
+      <tbody>
+        ${voterServices.map(e => `<tr>
+          <td>${e.date}</td>
+          <td>${e.type}</td>
+          <td>${e.reporter}</td>
+          <td class="num">${nr(e.engaged)}</td>
+          <td class="num">${nr(e.vbmProvided)}</td>
+          <td class="num">${nr(e.online)}</td>
+          <td class="num">${nr(e.hardCopy)}</td>
+          <td>${e.notes || ''}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    <details style="margin:18px 0;">
+      <summary style="cursor:pointer;font-family:'Lato',sans-serif;font-weight:700;color:#820263;padding:10px 14px;background:#f0e0eb;border-radius:4px;">▸ Pre-campaign baseline (Jan 1 – May 14, ${voterServicesPre.length} events, ${fmt(vsPreEngaged)} engaged)</summary>
+      <table style="margin-top:8px;">
+        <thead><tr><th>Date</th><th>Event Type</th><th>Reporter</th><th class="num">Engaged</th><th class="num">VBM Provided</th></tr></thead>
+        <tbody>
+          ${voterServicesPre.map(e => `<tr>
+            <td>${e.date}</td><td>${e.type}</td><td>${e.reporter}</td>
+            <td class="num">${nr(e.engaged)}</td><td class="num">${nr(e.vbmProvided)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>
+    </details>
+    <div class="note"><strong>VBM Forms Collected:</strong> Florida law no longer permits LWVSRQ to collect Vote by Mail forms. Only VBM Forms <em>Provided</em> is tracked. Volunteer notes show many voters used QR codes to request VBM directly and on-site voter-status checks for dozens of attendees — useful evidence that "people engaged" undercounts real impact.</div>
+  `;
+}
+
+function renderSpeakers() {
+  const topicCounts = {};
+  gotvSpeakers.forEach(s => { topicCounts[s.topic] = (topicCounts[s.topic]||0) + (s.live||0) + (s.virtual||0); });
+  const preTopicCounts = {};
+  gotvSpeakersPre.forEach(s => { preTopicCounts[s.topic] = (preTopicCounts[s.topic]||0) + (s.live||0) + (s.virtual||0); });
+  return `
+    <h2>GOTV-Themed Speakers Bureau</h2>
+    <p class="lede">Speakers Bureau presentations focused on voting rights, voter ID, redistricting, and primaries.</p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">Presentations in Window</div><div class="value">${gotvSpeakers.length}</div><div class="sub">May 15 → today &middot; ${gotvSpeakersPre.length} pre-campaign</div></div>
+      <div class="kpi"><div class="label">Live Attendees (in window)</div><div class="value">${fmt(sbLive)}</div><div class="sub">${fmt(sbPreLive)} pre-campaign</div></div>
+      <div class="kpi"><div class="label">Virtual Attendees (in window)</div><div class="value">${fmt(sbVirtual)}</div><div class="sub">${fmt(sbPreVirtual)} pre-campaign</div></div>
+      <div class="kpi"><div class="label">Largest Pre-Campaign Audience</div><div class="value">119</div><div class="sub">Venice Area Democratic Club, Apr 18</div></div>
+    </div>
+    <h3>Reach by Topic — Campaign Window</h3>
+    <table>
+      <thead><tr><th>Topic</th><th class="num">In-Window Reach</th></tr></thead>
+      <tbody>
+        ${Object.entries(topicCounts).sort((a,b)=>b[1]-a[1]).map(([t,v]) => `<tr><td style="text-transform:capitalize">${t}</td><td class="num">${fmt(v)}</td></tr>`).join('')}
+      </tbody>
+    </table>
+    <h3>Campaign-Window Presentations</h3>
+    <table>
+      <thead><tr><th>Date</th><th>Topic</th><th>Host</th><th>Type</th><th class="num">Live</th><th class="num">Virtual</th></tr></thead>
+      <tbody>${gotvSpeakers.map(e => `<tr><td>${e.date}</td><td>${e.title}</td><td>${e.host}</td><td style="text-transform:capitalize">${e.topic}</td><td class="num">${nr(e.live)}</td><td class="num">${nr(e.virtual)}</td></tr>`).join('')}</tbody>
+    </table>
+    <details style="margin:18px 0;">
+      <summary style="cursor:pointer;font-family:'Lato',sans-serif;font-weight:700;color:#820263;padding:10px 14px;background:#f0e0eb;border-radius:4px;">▸ Pre-campaign baseline (Jan 1 – May 14, ${gotvSpeakersPre.length} presentations, ${fmt(sbPreLive+sbPreVirtual)} reached)</summary>
+      <table style="margin-top:8px;">
+        <thead><tr><th>Date</th><th>Topic</th><th>Host</th><th>Type</th><th class="num">Live</th><th class="num">Virtual</th></tr></thead>
+        <tbody>${gotvSpeakersPre.map(e => `<tr><td>${e.date}</td><td>${e.title}</td><td>${e.host}</td><td style="text-transform:capitalize">${e.topic}</td><td class="num">${nr(e.live)}</td><td class="num">${nr(e.virtual)}</td></tr>`).join('')}</tbody>
+      </table>
+    </details>
+    <div class="note"><strong>Audience shape (pre-campaign):</strong> Senior communities dominated ("Protect Your Vote" at Plymouth Harbor + Aviva). Young adult reach was concentrated at Ringling College and Lee Wetherington Boys &amp; Girls Club. Cross-county reach via Heritage Pines in Pasco extended the chapter's footprint — that's a model worth repeating inside the campaign window.</div>
+  `;
+}
+
+function renderPartners() {
+  // Group by org type
+  const byType = {};
+  gotvPartners.forEach(p => { byType[p.orgType] = (byType[p.orgType] || 0) + 1; });
+  // Group by region
+  const byRegion = {};
+  gotvPartners.forEach(p => { byRegion[p.region] = (byRegion[p.region] || 0) + 1; });
+  return `
+    <h2>GOTV Outreach</h2>
+    <p class="lede">Partner organizations engaged with GOTV materials and toolkit deployments across Sarasota County and neighboring communities.</p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">Partners Engaged</div><div class="value">${partnersTotal}</div><div class="sub">across two reporting waves (Jun 23 &amp; Jul 15)</div></div>
+      <div class="kpi"><div class="label">Toolkits Delivered</div><div class="value">${partnersDelivered}</div><div class="sub">full toolkits handed off</div></div>
+      <div class="kpi"><div class="label">Initial Contacts</div><div class="value">${partnersInitial}</div><div class="sub">follow-up pending</div></div>
+      <div class="kpi"><div class="label">Onward Reach</div><div class="value">90+</div><div class="sub">via Social Justice Alliance</div></div>
+    </div>
+
+    <h3>Partner Pipeline</h3>
+    <table>
+      <thead><tr><th>Date</th><th>Partner</th><th>Org Type</th><th>Region</th><th>Stage</th><th>Materials</th><th>Reporter</th></tr></thead>
+      <tbody>
+        ${gotvPartners.map(p => {
+          const stageBadge = p.stage === 'Toolkit Delivered'
+            ? '<span style="background:#820263;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;">DELIVERED</span>'
+            : '<span style="background:#eca400;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;">INITIAL</span>';
+          return `<tr>
+            <td>${p.date}</td>
+            <td>${p.partner}</td>
+            <td>${p.orgType}</td>
+            <td>${p.region}</td>
+            <td>${stageBadge}</td>
+            <td>${p.materials || '<span class="nr-value">—</span>'}</td>
+            <td>${p.reporter}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+
+    <h3>Distribution by Type</h3>
+    <table>
+      <thead><tr><th>Org Type</th><th class="num">Count</th></tr></thead>
+      <tbody>
+        ${Object.entries(byType).sort((a,b)=>b[1]-a[1]).map(([t,n]) => `<tr><td>${t}</td><td class="num">${n}</td></tr>`).join('')}
+      </tbody>
+    </table>
+
+    <h3>Distribution by Region</h3>
+    <table>
+      <thead><tr><th>Region</th><th class="num">Count</th></tr></thead>
+      <tbody>
+        ${Object.entries(byRegion).sort((a,b)=>b[1]-a[1]).map(([r,n]) => `<tr><td>${r}</td><td class="num">${n}</td></tr>`).join('')}
+      </tbody>
+    </table>
+
+    <div class="note"><strong>Two-wave growth:</strong> The June push (16 partners, Vilia Johnson + Anne Carter) established the initial coalition. The July 15 batch (Mary Pat Aust with multiple contributors — Vilia Johnson, Andrea Ginsky, Janet Kahn, Carol Papa) added 52 more organizations across chambers of commerce, foundations, faith communities, schools, and civic groups. LULAC progressed from Initial Contact to Toolkit Delivered on July 2. The Social Justice Alliance of FL Suncoast forwarded materials to 90 people — a compounding-reach effect.</div>
+  `;
+}
+
+// renderRallies removed
+
+function renderComms() {
+  const unsubRate = commsUnsubscribes / commsTotalSent;
+  return `
+    <h2>Communications</h2>
+    <p class="lede">GOTV email metrics from the Communications team. Nancy Morrison logged May 30 – June 29 sends on July 11 — website was down during this period so email carried the weight.</p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">Emails Sent (in window)</div><div class="value">${fmt(commsTotalSent)}</div><div class="sub">${commsGOTV.length} email sends</div></div>
+      <div class="kpi"><div class="label">Weighted Avg Open Rate</div><div class="value">${pct(commsWeightedOpen)}</div><div class="sub">vs. ~25-35% nonprofit avg</div></div>
+      <div class="kpi"><div class="label">Weighted Avg Click-Thru</div><div class="value">${pct(commsWeightedClick)}</div><div class="sub">strong engagement</div></div>
+      <div class="kpi"><div class="label">Unsubscribes</div><div class="value">${commsUnsubscribes}</div><div class="sub">${pct(unsubRate)} rate &middot; extremely low</div></div>
+    </div>
+    <h3>In-Window Email Sends</h3>
+    <table>
+      <thead><tr><th>Date</th><th>Email Type</th><th class="num">Sent</th><th class="num">Open Rate</th><th class="num">Click-Thru</th></tr></thead>
+      <tbody>${commsGOTV.map(e => `<tr><td>${e.date}</td><td>${e.type}</td><td class="num">${fmt(e.sent)}</td><td class="num">${pct(e.openRate)}</td><td class="num">${pct(e.clickRate)}</td></tr>`).join('')}</tbody>
+    </table>
+    <div class="note"><strong>Standout: June 15 "GOTV Help Us Spread the Word"</strong> hit a <strong>96% open rate</strong> on a targeted 561-recipient send — likely committed activists. The forum-promotion sequence (Invitation → Update → Reminder) drove open rates of 62–74%. Weighted average open across all in-window sends is ${pct(commsWeightedOpen)} — well above nonprofit norms.</div>
+    ${commsGOTVPre.length > 0 ? `
+    <details style="margin:18px 0;">
+      <summary style="cursor:pointer;font-family:'Lato',sans-serif;font-weight:700;color:#820263;padding:10px 14px;background:#f0e0eb;border-radius:4px;">▸ Pre-campaign baseline (May 2, ${commsGOTVPre.length} email types)</summary>
+      <table style="margin-top:8px;">
+        <thead><tr><th>Date</th><th>Email Type</th><th class="num">Sent</th><th class="num">Open Rate</th><th class="num">Click-Thru</th></tr></thead>
+        <tbody>${commsGOTVPre.map(e => `<tr><td>${e.date}</td><td>${e.type}</td><td class="num">${fmt(e.sent)}</td><td class="num">${pct(e.openRate)}</td><td class="num">${pct(e.clickRate)}</td></tr>`).join('')}</tbody>
+      </table>
+    </details>` : ''}
+  `;
+}
+
+function renderEditorial() {
+  return `
+    <h2>Editorial — Election & Voting Rights</h2>
+    <p class="lede">Op-eds, letters to the editor, and earned media on election and voting-rights topics.</p>
+    <div class="kpi-grid">
+      <div class="kpi empty"><div class="label">Publications in Window</div><div class="value">${gotvEditorial.length}</div><div class="sub">May 15 → today</div></div>
+      <div class="kpi"><div class="label">Pre-Campaign Publications</div><div class="value">${gotvEditorialPre.length}</div><div class="sub">Jan – May 14, 2026</div></div>
+      <div class="kpi empty"><div class="label">Radio / Podcast Interviews</div><div class="value">0</div><div class="sub">not logged in 2026 form</div></div>
+      <div class="kpi"><div class="label">Target Cadence</div><div class="value">1–2/mo</div><div class="sub">recommended Jun–Oct</div></div>
+    </div>
+    ${gotvEditorial.length > 0 ? `
+      <h3>Campaign-Window Publications</h3>
+      <table>
+        <thead><tr><th>Date</th><th>Author</th><th>Publication</th><th>Topic</th><th>Type</th></tr></thead>
+        <tbody>${gotvEditorial.map(e => `<tr><td>${e.date}</td><td>${e.author}</td><td>${e.publication}</td><td>${e.topic}</td><td>${e.type}</td></tr>`).join('')}</tbody>
+      </table>
+    ` : emptySection('No editorial submissions in the campaign window yet')}
+    ${gotvEditorialPre.length > 0 ? `
+      <details style="margin:18px 0;">
+        <summary style="cursor:pointer;font-family:'Lato',sans-serif;font-weight:700;color:#820263;padding:10px 14px;background:#f0e0eb;border-radius:4px;">▸ Pre-campaign baseline (Jan 1 – May 14, ${gotvEditorialPre.length} publication)</summary>
+        <table style="margin-top:8px;">
+          <thead><tr><th>Date</th><th>Author</th><th>Publication</th><th>Topic</th><th>Type</th></tr></thead>
+          <tbody>${gotvEditorialPre.map(e => `<tr><td>${e.date}</td><td>${e.author}</td><td>${e.publication}</td><td>${e.topic}</td><td>${e.type}</td></tr>`).join('')}</tbody>
+        </table>
+      </details>
+    ` : ''}
+    <div class="note"><strong>2025 reference:</strong> In the prior cycle, Rhonda Peters published a steady stream of op-eds (Herald Tribune, Bradenton Herald, Critical Times, Venice Gondolier, The Sun, Progress Florida) on immigration, women's equality day, SAVE Act, and Constitution Day. The campaign-window cadence should match or exceed that pace.</div>
+  `;
+}
+
+function renderSocial() {
+  return `
+    <h2>Social Media</h2>
+    <p class="lede">Platform reach, engagement, and audience size. Shawn Bartelt logged the full June monthly report on July 13.</p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="label">Total June Impressions</div><div class="value">${fmt(socialTotalImpressions)}</div><div class="sub">all platforms combined</div></div>
+      <div class="kpi"><div class="label">Total June Engagement</div><div class="value">${fmt(socialTotalEngagement)}</div><div class="sub">actions across platforms</div></div>
+      <div class="kpi"><div class="label">Facebook Reach (June)</div><div class="value">${fmt(33543)}</div><div class="sub">79% of chapter total &middot; 1,300 followers</div></div>
+      <div class="kpi"><div class="label">Instagram Reach (June)</div><div class="value">${fmt(8500)}</div><div class="sub">3x mid-month baseline &middot; 360 followers</div></div>
+    </div>
+    <h3>Platform Snapshots</h3>
+    <table>
+      <thead><tr><th>Snapshot Date</th><th>Platform</th><th>Period</th><th>Reporter</th><th class="num">Reach</th><th class="num">Engagement</th><th class="num">Followers</th></tr></thead>
+      <tbody>
+        ${socialMedia.map(s => `<tr>
+          <td>${s.snapshotDate}</td>
+          <td>${s.platform}</td>
+          <td>${s.period}</td>
+          <td>${s.reporter}</td>
+          <td class="num">${nr(s.reach)}</td>
+          <td class="num">${nr(s.engagement)}</td>
+          <td class="num">${nr(s.audienceSize)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    <div class="note"><strong>Facebook is the dominant channel.</strong> 33,543 reach (79% of the chapter's total June social reach) on 1,300 followers — that's a 25× reach-to-follower ratio, indicating strong sharing. Instagram tripled its reach month-over-month (2,800 → 8,500). Shawn notes posts were also made on X, Bluesky, and LinkedIn — metrics for those platforms not yet quantified. Recommend adding weekly snapshot cadence and platform-level metrics for X/Bluesky/LinkedIn.</div>
+  `;
+}
+
+function renderStatus() {
+  const dGen = daysBetween(TODAY, GENERAL);
+  const dPri = daysBetween(TODAY, PRIMARY);
+  return `
+    <h2>GOTV Readiness Check</h2>
+    <p class="lede">${dGen} days to General Election &middot; ${dPri} days to Florida Primary &middot; Day ${CAMPAIGN_DAY} of ${CAMPAIGN_TOTAL_DAYS} (${Math.round(CAMPAIGN_DAY/CAMPAIGN_TOTAL_DAYS*100)}% elapsed).</p>
+
+    <h3>What's On Track ✓</h3>
+    <ol>
+      <li><strong>All 3 planned June forums delivered.</strong> County Commission (Jun 18, 111 attended), School Board Districts 1 & 4 (Jun 23, 104 attended + 115 views), School Board District 5 (Jun 24, 73 attended + 149 views). Total forum reach: <strong>${fmt(forumTotalAttendance + forumViews30)}</strong>. Suncoast Searchlight anchored co-sponsorship across all three.</li>
+      <li><strong>Vote 411 fully launched.</strong> Tracy Geannopulos activated all four pipeline phases in three weeks: Guide Promotion (Jun 1) → Question Development (Jun 8) → Candidate Outreach (Jun 14) → Race Added to Guide (Jun 21). <strong>${vote411RacesActive} races on the guide</strong> — ahead of the July 1 target.</li>
+      <li><strong>GOTV Outreach exploded to ${partnersTotal} partners.</strong> ${partnersDelivered} toolkits delivered, ${partnersInitial} initial contacts pending. Mary Pat Aust's July 15 batch added 52 orgs across chambers, foundations, faith communities, schools, and civic groups.</li>
+      <li><strong>Communications powered the June forum push.</strong> ${fmt(commsTotalSent)} emails sent in-window across 8 sends. Weighted ${pct(commsWeightedOpen)} open rate, ${pct(commsWeightedClick)} click-thru, only ${commsUnsubscribes} unsubscribes total. The June 15 "GOTV Help Us Spread the Word" hit <strong>96% open</strong>. Website was down during this period so email carried the load.</li>
+      <li><strong>Social Media June monthly reported.</strong> ${fmt(socialTotalImpressions)} total impressions, ${fmt(socialTotalEngagement)} engagement. Facebook is the dominant channel (33,543 reach, 79% of chapter total). Instagram tripled month-over-month.</li>
+      <li><strong>Voter Services active at every June forum.</strong> Barbara Ryder tabled at all three candidate forums plus a June 6 public event — 135 in-window engagements. Field-tested a new approach at the June 24 School Board forum: bundling the "important dates" 1-pager with School Board + School Choice flyers and distributing pre-forum-start inside the room. Notes are gold.</li>
+      <li><strong>Pre-campaign infrastructure remains the foundation.</strong> ${voterServicesPre.length} voter services events (${fmt(vsPreEngaged)} engaged), ${gotvSpeakersPre.length} GOTV speakers presentations (${fmt(sbPreLive+sbPreVirtual)} reached) before May 15.</li>
+    </ol>
+
+    <h3>What Needs Attention ⚠️</h3>
+    <ol>
+      <li><strong>State / Federal forums.</strong> No dates yet for State House/Senate or U.S. House (FL-16, FL-17). Target window: September–October. With primary <strong>${dPri} days out</strong>, primary-race forums should already be locked in.</li>
+      <li><strong>Data pipeline issue on Voter Services responses.</strong> Four June entries (6/6, 6/18, 6/23, 6/24) are logged in Form Responses 1 but not propagating to the Responses tab that the GOTV rollup pulls from. Sheets script needs a fix so future entries flow through.</li>
+      <li><strong>GOTV Speakers Bureau.</strong> Only 1 in-window presentation. Ramp up "Know Your Ballot" style presentations for August-October.</li>
+      <li><strong>Editorial output.</strong> Still zero op-eds in the campaign window. Target 1–2 per month Jul–Oct — the forum outcomes are a natural op-ed hook.</li>
+      <li><strong>Partner follow-up.</strong> 5 partners still at "Initial Contact" stage. Convert to toolkit deliveries.</li>
+      <li><strong>Social Media platforms.</strong> X, Bluesky, LinkedIn posted but metrics not quantified. Add to July report.</li>
+      <li><strong>Website was down in June.</strong> Confirm it's back up (May visits 1,899; June website visits should be recorded in July report).</li>
+    </ol>
+
+    <h3>Recommended Next Steps (Next 30 Days)</h3>
+    <ol>
+      <li><strong>This week:</strong> Confirm with Barbara Ryder whether June voter services tabling happened and needs backfill.</li>
+      <li><strong>By Jul 18:</strong> Capture 30-day video views for the June 18 County Commission forum and update this dashboard.</li>
+      <li><strong>By Jul 20:</strong> Schedule State House / Senate and US House forums for Sep–Oct.</li>
+      <li><strong>By Jul 20 (Voter Reg Deadline):</strong> Launch a GOTV email push — 30-day, 14-day, 7-day cadence to the registration deadline.</li>
+      <li><strong>By Jul 31:</strong> Convert at least 3 partner initial contacts to "Toolkit Delivered."</li>
+      <li><strong>By Aug 1:</strong> Complete Vote 411 candidate response collection for the primary races.</li>
+      <li><strong>By Aug 5:</strong> First post-launch editorial — recommend an op-ed drawing on the June forum outcomes.</li>
+      <li><strong>Rolling:</strong> Weekly social media snapshots (adding Facebook and X); weekly voter services tabling; monthly Communications metrics.</li>
+    </ol>
+
+    <div class="note">
+      <strong>The story this dashboard tells:</strong> Day ${CAMPAIGN_DAY} of ${CAMPAIGN_TOTAL_DAYS}. Every remaining campaign-cycle channel is now Active — forums, Vote 411, GOTV Outreach (${partnersTotal} partners), social media, Communications, and Voter Services (with 10 forum + community events). <strong>${dPri} days to the primary</strong> — remaining gaps: State/Federal forum scheduling and Editorial output.
+    </div>
+  `;
+}
+
+// ============ CHART DRAWING ============
+function drawCharts() {
+  Chart.defaults.font.family = "'Lato', 'Open Sans', Arial, sans-serif";
+  Chart.defaults.color = '#444';
+
+  const ctxVS = document.getElementById('chartVSTimeline');
+  if (ctxVS) {
+    // Pre-campaign vs in-window comparison
+    new Chart(ctxVS, {
+      type:'bar',
+      data:{ labels:['Voter Services\\nevents', 'People\\nengaged', 'VBM forms\\nprovided', 'Speakers\\npresentations', 'Speakers\\nreach'],
+        datasets:[
+          { label:'Pre-Campaign (Jan 1 – May 14)', data:[voterServicesPre.length, vsPreEngaged, vsPreVBM, gotvSpeakersPre.length, sbPreLive+sbPreVirtual], backgroundColor:'#9a1a75'},
+          { label:'Campaign Window (May 15 →)', data:[voterServices.length, vsEngaged, vsVBM, gotvSpeakers.length, sbLive+sbVirtual], backgroundColor:'#eca400'}
+        ]
+      },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{position:'top', labels:{boxWidth:14, font:{size:11}}}}, scales:{ y:{ beginAtZero:true, grid:{color:'#eee'}}, x:{ grid:{display:false}, ticks:{font:{size:10}}}} }
+    });
+  }
+
+  const ctxSB = document.getElementById('chartSpeakersTopic');
+  if (ctxSB) {
+    const topicCounts = {};
+    gotvSpeakersAll.forEach(s => { topicCounts[s.topic] = (topicCounts[s.topic]||0) + (s.live||0) + (s.virtual||0); });
+    const sorted = Object.entries(topicCounts).sort((a,b)=>b[1]-a[1]);
+    new Chart(ctxSB, {
+      type:'doughnut',
+      data:{ labels: sorted.map(([t,_]) => t.replace(/\b\w/g, l => l.toUpperCase())),
+        datasets:[{ data: sorted.map(([_,v])=>v), backgroundColor:['#820263','#eca400','#9a1a75','#d4890a','#521c50'], borderColor:'#fff', borderWidth:2 }]
+      },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{position:'bottom', labels:{padding:10, font:{size:11}}}} }
+    });
+  }
+}
+
+// ============ TAB CONTROLLER ============
+function activateTab(id) {
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  const tab = tabs.find(t => t.id === id);
+  document.getElementById('main').innerHTML = `<section class="section active" id="sec-${id}">${tab.render()}</section>`;
+  if (id === 'overview') setTimeout(drawCharts, 30);
+}
+
+// ============ INIT ============
+renderCountdown();
+const nav = document.getElementById('tabnav');
+tabs.forEach(t => {
+  const b = document.createElement('button');
+  b.dataset.tab = t.id; b.textContent = t.label;
+  b.addEventListener('click', () => activateTab(t.id));
+  nav.appendChild(b);
+});
+activateTab('overview');
+</script>
+</body>
+</html>
